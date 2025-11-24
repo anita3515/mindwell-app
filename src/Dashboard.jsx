@@ -5,6 +5,7 @@ import { signOut } from 'firebase/auth'
 import { auth, db } from './firebase.js'
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { useAuth } from './AuthContext.jsx'
+import { getStatusForEmotion } from './moodRules.js'
 
 // helper to get first name
 function useFirstName(user) {
@@ -14,6 +15,13 @@ function useFirstName(user) {
     return 'Jane'
   }, [user])
 }
+
+// severity order for tie-breaking: Manic > Depressed > Burnt Out > Stressed > Stable
+const SEVERITY_ORDER = ['Stable', 'Stressed', 'Burnt Out', 'Depressed', 'Manic']
+const SEVERITY_RANK = SEVERITY_ORDER.reduce((acc, status, index) => {
+  acc[status] = index
+  return acc
+}, {})
 
 export default function Dashboard() {
   const { user, role, loading } = useAuth()
@@ -26,44 +34,96 @@ export default function Dashboard() {
 
   const firstName = useFirstName(user)
 
-  const moodList = [
-    { label: 'Calm', emoji: '😌' },
-    { label: 'Happy', emoji: '😊' },
-    { label: 'Energetic', emoji: '⚡' },
-    { label: 'Frisky', emoji: '😉' },
-    { label: 'Moodswings', emoji: '🌪️' },
-    { label: 'Irritated', emoji: '😠' },
-    { label: 'Anxious', emoji: '😟' },
-    { label: 'Depressed', emoji: '😞' },
-    { label: 'Feeling Guilty', emoji: '😔' },
-    { label: 'Obsessive thoughts', emoji: '🌀' },
-    { label: 'Low energy', emoji: '😴' },
-    { label: 'Apathetic', emoji: '🤷‍♀️' },
-    { label: 'Confused', emoji: '😕' },
-    { label: 'Very self-critical', emoji: '🪞' },
+  // === Questionnaire state (three numbered rows) ===
+  const q1Options = ['Focused', 'Anxious', 'Overwhelmed', 'Withdrawn', 'Impulsive']
+  const q2Options = ['Calm', 'Preoccupied', 'Low energy', 'Hopeless', 'Racing thoughts']
+  const q3Options = [
+    'Emotionally balanced',
+    'Mentally fatigued',
+    'Difficulty concentrating',
+    'Disengaged',
+    'Overly energetic',
   ]
 
-  const [selectedMood, setSelectedMood] = useState('Calm')
+  const [q1, setQ1] = useState('Focused')
+  const [q2, setQ2] = useState('Low energy')
+  const [q3, setQ3] = useState('Mentally fatigued')
+
   const [note, setNote] = useState('')
   const [lastEntry, setLastEntry] = useState(null)
-  const [resourceMood, setResourceMood] = useState(null)
+  const [resourceStatus, setResourceStatus] = useState(null)
+
+  // Compute final mentalStatus from 3 emotions
+  function computeMentalStatusFromSelections(e1, e2, e3) {
+    const s1 = getStatusForEmotion(e1)
+    const s2 = getStatusForEmotion(e2)
+    const s3 = getStatusForEmotion(e3)
+
+    const counts = {}
+    ;[s1, s2, s3].forEach((s) => {
+      if (!s) return
+      counts[s] = (counts[s] || 0) + 1
+    })
+
+    let best = null
+    let bestCount = -1
+
+    Object.keys(counts).forEach((status) => {
+      const count = counts[status]
+      if (best === null) {
+        best = status
+        bestCount = count
+        return
+      }
+
+      // If higher count, replace
+      if (count > bestCount) {
+        best = status
+        bestCount = count
+        return
+      }
+
+      // If tie → choose more severe (higher SEVERITY_RANK)
+      if (count === bestCount) {
+        const currentRank = SEVERITY_RANK[status] ?? 0
+        const bestRank = SEVERITY_RANK[best] ?? 0
+        if (currentRank > bestRank) {
+          best = status
+          bestCount = count
+        }
+      }
+    })
+
+    // Safety fallback
+    return best || 'Stable'
+  }
 
   async function handleLogMood() {
     if (!user) return
 
+    const mentalStatus = computeMentalStatusFromSelections(q1, q2, q3)
     const when = new Date().toLocaleString()
-    // show immediately
-    setLastEntry({ mood: selectedMood, when })
-    setResourceMood(selectedMood)
+
+    // show immediately in UI
+    setLastEntry({ status: mentalStatus, when })
+    setResourceStatus(mentalStatus)
     setNote('')
 
-    // save to Firestore
+    // save to Firestore with the new structure
     try {
-      const ref = collection(db, 'users', user.uid, 'moodEntries')
+      const ref = collection(db, 'users', user.uid, 'moods')
       await addDoc(ref, {
-        mood: selectedMood,
+        type: 'questionnaire',
+        emotionsSelected: {
+          q1,
+          q2,
+          q3,
+        },
+        mentalStatus, // main mental status field
+        mood: mentalStatus, // compatibility field for any older code
         note: note || '',
         createdAt: serverTimestamp(),
+        createdAtLocal: new Date().toISOString(), // helpful fallback for reports
       })
     } catch (err) {
       console.error('Failed to save mood:', err)
@@ -88,6 +148,12 @@ export default function Dashboard() {
   const navInactive = 'text-text-light dark:text-text-dark opacity-70 hover:opacity-100'
   const navActive = 'text-primary dark:text-white hover:opacity-80'
   const navClass = ({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`
+
+  // chip styles for questionnaire
+  const chipBase =
+    'flex cursor-pointer h-9 shrink-0 items-center justify-center gap-x-2 rounded-full px-4 text-sm font-medium leading-normal transition-colors'
+  const chipActive = 'bg-primary text-white border border-primary/20 dark:border-primary/50 hover:opacity-90'
+  const chipInactive = 'bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20'
 
   return (
     <div className="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark">
@@ -156,35 +222,64 @@ export default function Dashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                {/* LEFT: mood form */}
+                {/* LEFT: questionnaire form */}
                 <div className="lg:col-span-2 flex flex-col gap-8">
                   <div className="bg-card-light dark:bg-card-dark p-6 md:p-8 rounded-xl shadow-sm border border-black/5 dark:border-white/5">
                     <h2 className="text-text-light dark:text-white text-2xl font-bold leading-tight tracking-[-0.015em] mb-6">
-                      Log Your Mood
+                      From below select what suits you more
                     </h2>
 
-                    {/* moods */}
-                    <div className="flex gap-2.5 flex-wrap">
-                      {moodList.map((m) => {
-                        const isActive = selectedMood === m.label
-                        const base =
-                          'flex cursor-pointer h-9 shrink-0 items-center justify-center gap-x-2 rounded-full px-4 transition-colors border'
-                        const active =
-                          'bg-card-accent-light dark:bg-card-accent-dark border-primary/20 dark:border-primary/50 text-primary dark:text-card-accent-light'
-                        const inactive =
-                          'bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 text-sm font-medium leading-normal border-transparent'
-                        return (
-                          <button
-                            key={m.label}
-                            type="button"
-                            onClick={() => setSelectedMood(m.label)}
-                            className={`${base} ${isActive ? active : inactive}`}
-                          >
-                            <span className="text-base">{m.emoji}</span>
-                            <p className="text-sm font-medium leading-normal">{m.label}</p>
-                          </button>
-                        )
-                      })}
+                    <div className="flex flex-col gap-6">
+                      {/* Q1 */}
+                      <div className="flex items-center gap-4">
+                        <span className="text-text-muted-light dark:text-text-muted-dark font-medium">1.</span>
+                        <div className="flex gap-2.5 flex-wrap">
+                          {q1Options.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setQ1(opt)}
+                              className={`${chipBase} ${q1 === opt ? chipActive : chipInactive}`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Q2 */}
+                      <div className="flex items-center gap-4">
+                        <span className="text-text-muted-light dark:text-text-muted-dark font-medium">2.</span>
+                        <div className="flex gap-2.5 flex-wrap">
+                          {q2Options.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setQ2(opt)}
+                              className={`${chipBase} ${q2 === opt ? chipActive : chipInactive}`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Q3 */}
+                      <div className="flex items-center gap-4">
+                        <span className="text-text-muted-light dark:text-text-muted-dark font-medium">3.</span>
+                        <div className="flex gap-2.5 flex-wrap">
+                          {q3Options.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setQ3(opt)}
+                              className={`${chipBase} ${q3 === opt ? chipActive : chipInactive}`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
 
                     {/* note */}
@@ -216,13 +311,13 @@ export default function Dashboard() {
                     </div>
 
                     {/* after log, show CTA to resources */}
-                    {resourceMood && (
+                    {resourceStatus && (
                       <div className="mt-6 rounded-lg bg-primary/10 dark:bg-primary/20 p-4 flex items-center justify-between gap-3">
                         <p className="text-sm text-text-light dark:text-white">
-                          You logged <strong>{resourceMood}</strong>. See resources for this mood?
+                          Your current mental status is <strong>{resourceStatus}</strong>. See resources for this?
                         </p>
                         <Link
-                          to={`/resources?mood=${encodeURIComponent(resourceMood)}`}
+                          to={`/resources?status=${encodeURIComponent(resourceStatus)}`}
                           className="rounded-md bg-primary text-white px-4 py-2 text-sm font-medium hover:opacity-90"
                         >
                           View
@@ -258,7 +353,9 @@ export default function Dashboard() {
                           <span className="material-symbols-outlined text-3xl">sentiment_satisfied</span>
                         </div>
                         <div>
-                          <p className="font-bold text-text-light dark:text-white">Feeling {lastEntry.mood}</p>
+                          <p className="font-bold text-text-light dark:text-white">
+                            Feeling {lastEntry.status}
+                          </p>
                           <p className="text-sm text-text-muted-light dark:text-text-muted-dark">{lastEntry.when}</p>
                         </div>
                       </div>

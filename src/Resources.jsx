@@ -5,7 +5,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 export default function Resources() {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
-  const selectedMood = params.get('mood')
+  const selectedStatus = params.get('status') || params.get('mood') // support both ?status= and ?mood=
 
   // nav classes (same as others)
   const navBase = 'text-sm font-medium leading-normal transition-opacity'
@@ -59,147 +59,77 @@ export default function Resources() {
                   <p className="text-text-light dark:text-white text-4xl font-black leading-tight tracking-[-0.033em]">
                     Resources
                   </p>
-                  {!selectedMood ? (
+                  {!selectedStatus ? (
                     <p className="text-text-muted-light dark:text-text-muted-dark text-lg font-normal leading-normal">
                       Helpful articles, tools, and support contacts for your mental well-being.
                     </p>
                   ) : (
                     <p className="text-text-muted-light dark:text-text-muted-dark text-lg font-normal leading-normal">
-                      Showing resources related to <strong>{selectedMood}</strong>.
+                      Showing resources related to <strong>{selectedStatus}</strong>.
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* we’ll just show all 14 cards like in your HTML */}
               <div className="flex flex-col gap-12">
                 <section>
                   <h2 className="text-2xl font-bold text-text-light dark:text-white mb-6">
                     Featured Articles for Your Mood
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                    {/* I’m not changing the images/structure you copied from Stitch — keeping it exact */}
-                    {/* Calm */}
+                    {/* STABLE */}
                     <ArticleCard
-                      title="Finding Your Calm"
-                      desc="Techniques to soothe your mind and embrace tranquility."
+                      title="Stable"
+                      desc="Maintaining emotional balance and staying grounded in your daily life."
                       img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
-                      mood="Calm"
-                      selectedMood={selectedMood}
+                      mood="Stable"
+                      selectedMood={selectedStatus}
                     />
-                    {/* Happy */}
+                    {/* STRESSED */}
                     <ArticleCard
-                      title="Cultivating Happiness"
-                      desc="Practical steps to boost your mood and find joy in everyday life."
+                      title="Stressed"
+                      desc="Understanding stress signals and simple ways to unwind and reset."
+                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
+                      mood="Stressed"
+                      selectedMood={selectedStatus}
+                    />
+                    {/* BURNT OUT */}
+                    <ArticleCard
+                      title="Burnt Out"
+                      desc="Signs of burnout and gentle steps to rest, recover, and protect your energy."
                       img="https://lh3.googleusercontent.com/aida-public/AB6AXuAJX3BYMAO3_gOHPYKvFFH09DMNx5wJbT5XopWiHhCqP1cTSo_-WF0tZxjBiFhLoc8YV8v1_OJa1vB0ksS1Wa8Ww2ZXdT75fTKqzlLiCfoCNYpBSFS3XYiESDvmbmfAf04zXVOwj_9FalHauMbdGGQmsTj9wnzM32lKfoHBi4ob7DhRvwnym8Pifmf1y-zRNJv21XsC7Y44AJpRMA5NU-BblUbeSTd2Icg-Gn5ucEB3En__trK3ZpCePOOM27tQq3_1zECxKrlitto2"
-                      mood="Happy"
-                      selectedMood={selectedMood}
+                      mood="Burnt Out"
+                      selectedMood={selectedStatus}
                     />
-                    {/* Energetic */}
+                    {/* DEPRESSED */}
                     <ArticleCard
-                      title="Boosting Your Energy"
-                      desc="How to overcome fatigue and feel more vibrant and alive."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAaNlwgRw5o7pWI1ziBl0MhtS50Z8YiBNQZ4uiHt-S9Xzuamd8x5JLw6maM4PyP1btYp-K0U06N-DxQ8G1kuzIWj3-VHjCV0MfSdtP9F9WRMoNj222ZiWX7v93vxb_Q-3QYNSUGsiqp7XeXUxg1N_cMLVSAnWv-rAbWYbaH0KxtcfObI2288ac4cQKS5Er0vueVIpoFIF4LshmVCEt1h_9qRGaOvNKfBVfE1pAo933MxGJlh3j3gXMip5dYu4pnVkNaczbPfootnmY7"
-                      mood="Energetic"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Frisky */}
-                    <ArticleCard
-                      title="Embracing Playfulness"
-                      desc="Rediscover your spontaneous and frisky side for better well-being."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
-                      mood="Frisky"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Moodswings */}
-                    <ArticleCard
-                      title="Navigating Mood Swings"
-                      desc="Understand and manage the ups and downs of your emotional state."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAJX3BYMAO3_gOHPYKvFFH09DMNx5wJbT5XopWiHhCqP1cTSo_-WF0tZxjBiFhLoc8YV8v1_OJa1vB0ksS1Wa8Ww2ZXdT75fTKqzlLiCfoCNYpBSFS3XYiESDvmbmfAf04zXVOwj_9FalHauMbdGGQmsTj9wnzM32lKfoHBi4ob7DhRvwnym8Pifmf1y-zRNJv21XsC7Y44AJpRMA5NU-BblUbeSTd2Icg-Gn5ucEB3En__trK3ZpCePOOM27tQq3_1zECxKrlitto2"
-                      mood="Moodswings"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Irritated */}
-                    <ArticleCard
-                      title="Coping with Irritation"
-                      desc="Strategies for dealing with feelings of frustration and annoyance."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAaNlwgRw5o7pWI1ziBl0MhtS50Z8YiBNQZ4uiHt-S9Xzuamd8x5JLw6maM4PyP1btYp-K0U06N-DxQ8G1kuzIWj3-VHjCV0MfSdtP9F9WRMoNj222ZiWX7v93vxb_Q-3QYNSUGsiqp7XeXUxg1N_cMLVSAnWv-rAbWYbaH0KxtcfObI2288ac4cQKS5Er0vueVIpoFIF4LshmVCEt1h_9qRGaOvNKfBVfE1pAo933MxGJlh3j3gXMip5dYu4pnVkNaczbPfootnmY7"
-                      mood="Irritated"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Anxious */}
-                    <ArticleCard
-                      title="Managing Anxiety"
-                      desc="Learn to quiet anxious thoughts and regain a sense of control."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
-                      mood="Anxious"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Depressed */}
-                    <ArticleCard
-                      title="Understanding Depression"
-                      desc="Finding light in the darkness and ways to cope with depression."
+                      title="Depressed"
+                      desc="Understanding low mood, feeling flat, and when to reach out for support."
                       img="https://lh3.googleusercontent.com/aida-public/AB6AXuAJX3BYMAO3_gOHPYKvFFH09DMNx5wJbT5XopWiHhCqP1cTSo_-WF0tZxjBiFhLoc8YV8v1_OJa1vB0ksS1Wa8Ww2ZXdT75fTKqzlLiCfoCNYpBSFS3XYiESDvmbmfAf04zXVOwj_9FalHauMbdGGQmsTj9wnzM32lKfoHBi4ob7DhRvwnym8Pifmf1y-zRNJv21XsC7Y44AJpRMA5NU-BblUbeSTd2Icg-Gn5ucEB3En__trK3ZpCePOOM27tQq3_1zECxKrlitto2"
                       mood="Depressed"
-                      selectedMood={selectedMood}
+                      selectedMood={selectedStatus}
                     />
-                    {/* Feeling Guilty */}
+                    {/* MANIC */}
                     <ArticleCard
-                      title="Overcoming Guilt"
-                      desc="How to process feelings of guilt and move towards self-forgiveness."
+                      title="Manic"
+                      desc="Managing periods of very high energy, big ideas, and impulsive decisions."
                       img="https://lh3.googleusercontent.com/aida-public/AB6AXuAaNlwgRw5o7pWI1ziBl0MhtS50Z8YiBNQZ4uiHt-S9Xzuamd8x5JLw6maM4PyP1btYp-K0U06N-DxQ8G1kuzIWj3-VHjCV0MfSdtP9F9WRMoNj222ZiWX7v93vxb_Q-3QYNSUGsiqp7XeXUxg1N_cMLVSAnWv-rAbWYbaH0KxtcfObI2288ac4cQKS5Er0vueVIpoFIF4LshmVCEt1h_9qRGaOvNKfBVfE1pAo933MxGJlh3j3gXMip5dYu4pnVkNaczbPfootnmY7"
-                      mood="Feeling Guilty"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Obsessive thoughts */}
-                    <ArticleCard
-                      title="Breaking Obsessive Cycles"
-                      desc="Techniques to manage intrusive and obsessive thoughts effectively."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
-                      mood="Obsessive thoughts"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Low energy */}
-                    <ArticleCard
-                      title="Dealing with Low Energy"
-                      desc="Tips to recharge your mind and body when you're feeling drained."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAJX3BYMAO3_gOHPYKvFFH09DMNx5wJbT5XopWiHhCqP1cTSo_-WF0tZxjBiFhLoc8YV8v1_OJa1vB0ksS1Wa8Ww2ZXdT75fTKqzlLiCfoCNYpBSFS3XYiESDvmbmfAf04zXVOwj_9FalHauMbdGGQmsTj9wnzM32lKfoHBi4ob7DhRvwnym8Pifmf1y-zRNJv21XsC7Y44AJpRMA5NU-BblUbeSTd2Icg-Gn5ucEB3En__trK3ZpCePOOM27tQq3_1zECxKrlitto2"
-                      mood="Low energy"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Apathetic */}
-                    <ArticleCard
-                      title="When You Feel Apathetic"
-                      desc="How to find motivation and re-engage with your life and passions."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAaNlwgRw5o7pWI1ziBl0MhtS50Z8YiBNQZ4uiHt-S9Xzuamd8x5JLw6maM4PyP1btYp-K0U06N-DxQ8G1kuzIWj3-VHjCV0MfSdtP9F9WRMoNj222ZiWX7v93vxb_Q-3QYNSUGsiqp7XeXUxg1N_cMLVSAnWv-rAbWYbaH0KxtcfObI2288ac4cQKS5Er0vueVIpoFIF4LshmVCEt1h_9qRGaOvNKfBVfE1pAo933MxGJlh3j3gXMip5dYu4pnVkNaczbPfootnmY7"
-                      mood="Apathetic"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Confused */}
-                    <ArticleCard
-                      title="Navigating Confusion"
-                      desc="Find clarity and direction when your thoughts feel scattered."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuCat2YmIdemKr8trJY_bQSqIH5cTRYUCsev8fJKMbb2bIEhV3FZPRcCg4qTPUwOJjdqU72WqfAObKTYtU4iSCPmi3HarFB4WXOKt_kHTUSSQGUeeByxOq7dONjP4vLIw41A2RIpAmfoq1O4OFhoBiR9ZVUvRmvCPse_TXdfgBTuKZcUXXTcIQwJN42vvlhTNXny9J2aD30x3zS43Zl7ejjM37hCkxgJ1WW_Gft6niDrzj9qQia3myJz3kL9dpfA1bdbPVyHbcFlex9s"
-                      mood="Confused"
-                      selectedMood={selectedMood}
-                    />
-                    {/* Very self-critical */}
-                    <ArticleCard
-                      title="Quieting Self-Criticism"
-                      desc="Learn to practice self-compassion and silence your inner critic."
-                      img="https://lh3.googleusercontent.com/aida-public/AB6AXuAJX3BYMAO3_gOHPYKvFFH09DMNx5wJbT5XopWiHhCqP1cTSo_-WF0tZxjBiFhLoc8YV8v1_OJa1vB0ksS1Wa8Ww2ZXdT75fTKqzlLiCfoCNYpBSFS3XYiESDvmbmfAf04zXVOwj_9FalHauMbdGGQmsTj9wnzM32lKfoHBi4ob7DhRvwnym8Pifmf1y-zRNJv21XsC7Y44AJpRMA5NU-BblUbeSTd2Icg-Gn5ucEB3En__trK3ZpCePOOM27tQq3_1zECxKrlitto2"
-                      mood="Very self-critical"
-                      selectedMood={selectedMood}
+                      mood="Manic"
+                      selectedMood={selectedStatus}
                     />
                   </div>
                 </section>
 
                 {/* support cards from your HTML */}
                 <section>
-                  <h2 className="text-2xl font-bold text-text-light dark:text-white mb-6">Support &amp; Helplines</h2>
+                  <h2 className="text-2xl font-bold text-text-light dark:text-white mb-6">
+                    Support &amp; Helplines
+                  </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="bg-card-light dark:bg-card-dark p-6 rounded-xl shadow-sm border border-black/5 dark:border-white/5">
-                      <h3 className="text-lg font-bold text-text-light dark:text-white mb-2">University Counseling Services</h3>
+                      <h3 className="text-lg font-bold text-text-light dark:text-white mb-2">
+                        University Counseling Services
+                      </h3>
                       <p className="text-text-muted-light dark:text-text-muted-dark text-sm mb-4">
                         Confidential support from licensed professionals. Available for all students.
                       </p>
@@ -229,7 +159,6 @@ export default function Resources() {
 
 // tiny helper component so JSX stays clean
 function ArticleCard({ title, desc, img, mood, selectedMood }) {
-  // if there is a selectedMood, we can make non-matching ones a bit faded
   const faded = selectedMood && selectedMood !== mood
   return (
     <div

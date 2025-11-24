@@ -1,3 +1,4 @@
+// src/Reports.jsx
 import React, { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore'
@@ -9,7 +10,65 @@ export default function Reports() {
   const { user } = useAuth()
   const [entries, setEntries] = useState([]) // last 21
   const [loading, setLoading] = useState(true)
-  const [topMood, setTopMood] = useState(null)
+  const [topMood, setTopMood] = useState(null) // this now represents top mentalStatus
+
+  // Fallback mapping: old raw mood -> 5 mental status categories
+  function mapRawMoodToStatus(raw) {
+    const m = (raw || '').toLowerCase()
+
+    // Stable
+    if (
+      ['calm', 'happy', 'energetic', 'focused', 'emotionally balanced', 'stable'].includes(m)
+    ) {
+      return 'Stable'
+    }
+
+    // Stressed
+    if (
+      [
+        'anxious',
+        'overwhelmed',
+        'withdrawn',
+        'preoccupied',
+        'pre-occupied',
+        'moodswings',
+        'irritated',
+        'confused',
+        'racing thoughts',
+        'obsessive thoughts',
+        'stressed',
+      ].includes(m)
+    ) {
+      return 'Stressed'
+    }
+
+    // Burnt Out
+    if (
+      [
+        'low energy',
+        'mentally fatigued',
+        'disengaged',
+        'apathetic',
+        'difficulty concentrating',
+        'burnt out',
+      ].includes(m)
+    ) {
+      return 'Burnt Out'
+    }
+
+    // Depressed
+    if (['depressed', 'hopeless'].includes(m)) {
+      return 'Depressed'
+    }
+
+    // Manic
+    if (['impulsive', 'overly energetic', 'manic'].includes(m)) {
+      return 'Manic'
+    }
+
+    // default bucket
+    return 'Stable'
+  }
 
   useEffect(() => {
     if (!user) return
@@ -21,23 +80,33 @@ export default function Reports() {
         const snap = await getDocs(q)
         const data = snap.docs.map((d) => {
           const v = d.data()
+          const statusFromBackend = v.mentalStatus
+          const rawMood = v.mood
+          const derivedStatus = statusFromBackend || mapRawMoodToStatus(rawMood)
+
           return {
             id: d.id,
-            mood: v.mood || 'Unknown',
+            mentalStatus: derivedStatus || 'Stable',
             note: v.note || '',
-            createdAt: v.createdAt?.toDate ? v.createdAt.toDate() : v.createdAtLocal ? new Date(v.createdAtLocal) : null,
+            createdAt: v.createdAt?.toDate
+              ? v.createdAt.toDate()
+              : v.createdAtLocal
+              ? new Date(v.createdAtLocal)
+              : null,
           }
         })
         setEntries(data)
 
-        // compute top mood
+        // compute top mentalStatus
         const counter = {}
         data.forEach((e) => {
-          counter[e.mood] = (counter[e.mood] || 0) + 1
+          const s = e.mentalStatus
+          if (!s) return
+          counter[s] = (counter[s] || 0) + 1
         })
         let best = null
-        Object.keys(counter).forEach((m) => {
-          if (!best || counter[m] > counter[best]) best = m
+        Object.keys(counter).forEach((s) => {
+          if (!best || counter[s] > counter[best]) best = s
         })
         setTopMood(best)
       } catch (err) {
@@ -49,7 +118,7 @@ export default function Reports() {
     fetchMoods()
   }, [user])
 
-  // NAV styling 
+  // NAV styling
   const navBase = 'text-sm font-medium leading-normal transition-opacity'
   const navInactive = 'text-text-light dark:text-text-dark opacity-70 hover:opacity-100'
   const navActive = 'text-primary dark:text-white hover:opacity-80'
@@ -65,10 +134,11 @@ export default function Reports() {
         : entries
             .map((e, idx) => {
               const d = e.createdAt ? e.createdAt.toLocaleDateString() : `Entry ${idx + 1}`
+              const status = e.mentalStatus || 'Stable'
               return `
               <tr class="${idx % 2 === 1 ? 'bg-violet-50/50' : 'bg-white'}">
                 <td class="py-4 px-6 align-top text-sm font-medium text-gray-700 whitespace-nowrap">${d}</td>
-                <td class="py-4 px-6 align-top text-sm font-medium text-gray-700 whitespace-nowrap">${e.mood}</td>
+                <td class="py-4 px-6 align-top text-sm font-medium text-gray-700 whitespace-nowrap">${status}</td>
                 <td class="py-4 px-6 align-top text-sm text-gray-600">${e.note || ''}</td>
               </tr>
             `
@@ -180,7 +250,13 @@ export default function Reports() {
                 Resources
               </NavLink>
             </nav>
-            <div className="size-10 rounded-full bg-cover bg-center" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCHxXEInK5-ujeZgwDRlHS-ree9WQOiUenJLsZNYmiueMvHctoe3W5kafq6Mz9ksoQSGkHWUcgy6K-Rg5FKiT6A4_j-tuJwGd3pCh8DCoK7ClYgxm5OWOTTvZPIzeVD6TzJmrvKVfgPfp8NfNrwef5e8tIffycUuFMQQV6OQIcmgE1rJuA4pr5ZQKM38tKDn5PCiNE2zMhAAs-n0qkfCtpEcbsw9z5ZsRWBmnd6PmG1HxMhVQ2GIWjhwzx7fL9_ePbCVBjsqzb0zsEo")' }} />
+            <div
+              className="size-10 rounded-full bg-cover bg-center"
+              style={{
+                backgroundImage:
+                  'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCHxXEInK5-ujeZgwDRlHS-ree9WQOiUenJLsZNYmiueMvHctoe3W5kafq6Mz9ksoQSGkHWUcgy6K-Rg5FKiT6A4_j-tuJwGd3pCh8DCoK7ClYgxm5OWOTTvZPIzeVD6TzJmrvKVfgPfp8NfNrwef5e8tIffycUuFMQQV6OQIcmgE1rJuA4pr5ZQKM38tKDn5PCiNE2zMhAAs-n0qkfCtpEcbsw9z5ZsRWBmnd6PmG1HxMhVQ2GIWjhwzx7fL9_ePbCVBjsqzb0zsEo")',
+              }}
+            />
           </div>
         </div>
       </header>
@@ -242,7 +318,7 @@ export default function Reports() {
                         <td className="py-4 px-4 text-sm text-white">
                           {e.createdAt ? e.createdAt.toLocaleString() : '—'}
                         </td>
-                        <td className="py-4 px-4 text-sm text-white">{e.mood}</td>
+                        <td className="py-4 px-4 text-sm text-white">{e.mentalStatus}</td>
                         <td className="py-4 px-4 text-sm text-text-muted-dark">{e.note || '—'}</td>
                       </tr>
                     ))}
